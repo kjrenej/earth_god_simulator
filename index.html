@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Earth God Simulator v5.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#020810;--panel:#050f1a;--card:#071620;--border:#0d3050;
+  --hot:#ff4422;--cold:#22aaff;--green:#00ff88;--amber:#ffaa22;--purple:#aa55ff;
+  --text:#b8d8f0;--muted:#3a6080;--font:'Orbitron',monospace;--mono:'Share Tech Mono',monospace;
+}
+html,body{width:100%;height:100%;background:var(--bg);overflow:hidden}
+#app{display:grid;grid-template-rows:44px 1fr 36px 120px;height:100vh;min-height:500px;font-family:var(--font)}
+header{padding:0 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#020810,#04111f,#020810);flex-shrink:0}
+.logo{font-size:12px;font-weight:900;letter-spacing:3px;color:var(--green)}
+.hstats{display:flex;gap:14px;font-size:9px;font-family:var(--mono)}
+.hs{display:flex;flex-direction:column;align-items:center}
+.hs-v{font-size:12px;font-weight:700;color:var(--amber)}
+.hs-l{color:var(--muted);font-size:8px;letter-spacing:1px}
+main{display:grid;grid-template-columns:185px 1fr 205px;overflow:hidden}
+.lp,.rp{overflow-y:auto;padding:6px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.lp{background:var(--panel);border-right:1px solid var(--border)}
+.rp{background:var(--panel);border-left:1px solid var(--border)}
+.globe-wrap{position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 40% 35%,#040d1a 0%,#010508 100%);overflow:hidden}
+#gc{cursor:grab;display:block}
+#gc:active{cursor:grabbing}
+.hud{position:absolute;inset:0;pointer-events:none;font-family:var(--mono);font-size:9px;color:rgba(0,200,100,.5);line-height:1.7}
+.hud-tl{position:absolute;top:10px;left:10px}
+.hud-tr{position:absolute;top:10px;right:10px;text-align:right}
+.hud-bl{position:absolute;bottom:10px;left:10px}
+.hud-br{position:absolute;bottom:10px;right:10px;text-align:right}
+#alerts{position:absolute;top:0;left:0;right:0;z-index:9}
+.alert{background:rgba(255,44,22,.88);color:#fff;text-align:center;font-size:10px;padding:3px;letter-spacing:1px;animation:sld .3s ease;font-family:var(--font)}
+@keyframes sld{from{transform:translateY(-100%)}to{transform:translateY(0)}}
+.sec{font-size:8px;letter-spacing:2px;color:var(--muted);margin:8px 0 5px 3px}
+.cc{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:7px;margin-bottom:5px}
+.ct{font-size:8px;letter-spacing:2px;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:5px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--green);flex-shrink:0}
+.dot.h{background:var(--hot)}.dot.c{background:var(--cold)}.dot.a{background:var(--amber)}.dot.p{background:var(--purple)}
+.sr{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.sl{font-size:8px;color:var(--muted);min-width:60px;font-family:var(--mono)}
+.sv{font-size:9px;color:var(--amber);min-width:30px;text-align:right;font-family:var(--mono)}
+input[type=range]{flex:1;-webkit-appearance:none;height:3px;background:var(--border);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--green);cursor:pointer}
+input[type=range].h::-webkit-slider-thumb{background:var(--hot)}
+input[type=range].c::-webkit-slider-thumb{background:var(--cold)}
+input[type=range].a::-webkit-slider-thumb{background:var(--amber)}
+input[type=range].p::-webkit-slider-thumb{background:var(--purple)}
+.bg{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.b{background:transparent;border:1px solid var(--border);border-radius:3px;color:var(--text);font-size:8px;font-family:var(--font);padding:5px 3px;cursor:pointer;transition:all .15s;letter-spacing:.3px}
+.b:hover{border-color:var(--green);color:var(--green);background:rgba(0,255,136,.04)}
+.b.h:hover{border-color:var(--hot);color:var(--hot);background:rgba(255,68,34,.04)}
+.b.c:hover{border-color:var(--cold);color:var(--cold);background:rgba(34,170,255,.04)}
+.b.a:hover{border-color:var(--amber);color:var(--amber);background:rgba(255,170,34,.04)}
+.b.p:hover{border-color:var(--purple);color:var(--purple);background:rgba(170,85,255,.04)}
+.sb{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.si{background:rgba(0,0,0,.3);border-radius:4px;padding:4px 6px;border:1px solid rgba(13,48,80,.5)}
+.sv2{font-size:12px;font-weight:700;font-family:var(--mono)}
+.sl2{font-size:7px;color:var(--muted);letter-spacing:1px;margin-top:1px}
+.gn{color:var(--green)}.hc{color:var(--hot)}.cc2{color:var(--cold)}.ac{color:var(--amber)}.pc{color:var(--purple)}
+.spark{width:100%;height:24px;margin-top:3px}
+footer{border-top:1px solid var(--border);background:var(--panel);padding:6px 10px;display:flex;gap:8px;overflow:hidden}
+.log{flex:1;overflow-y:auto;font-family:var(--mono);font-size:9px;line-height:1.6}
+.le{padding:1px 0;border-bottom:1px solid rgba(13,48,80,.2)}
+.le .ts{color:var(--muted);margin-right:5px}
+.le .ev{color:var(--green)}
+.le .ev.w{color:var(--amber)}
+.le .ev.cr{color:var(--hot)}
+.ai-box{width:230px;display:flex;flex-direction:column;gap:5px}
+.ai-row{display:flex;gap:4px;flex-shrink:0}
+input[type=text]{flex:1;background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:9px;padding:4px 7px;outline:none;min-width:0}
+input[type=text]:focus{border-color:var(--green)}
+.ask-btn{background:var(--green);color:#000;border:none;border-radius:4px;padding:4px 9px;font-family:var(--font);font-size:8px;cursor:pointer;font-weight:700;white-space:nowrap;flex-shrink:0}
+.ask-btn:hover{opacity:.85}
+.ai-out{flex:1;overflow-y:auto;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:5px;font-family:var(--mono);font-size:9px;line-height:1.5;color:var(--text)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.1}}
+.bl{animation:blink .8s infinite}
+/* TIME CONTROLS */
+.time-bar{background:var(--panel);border-top:1px solid var(--border);padding:5px 12px;display:flex;align-items:center;gap:10px;flex-shrink:0;height:36px}
+.tc-btn{background:transparent;border:1px solid var(--border);border-radius:3px;color:var(--text);font-family:var(--mono);font-size:10px;padding:3px 8px;cursor:pointer;transition:all .15s;min-width:28px}
+.tc-btn:hover{border-color:var(--green);color:var(--green)}
+.tc-btn.active{background:rgba(0,255,136,.12);border-color:var(--green);color:var(--green)}
+.tc-btn.paused{background:rgba(255,170,34,.12);border-color:var(--amber);color:var(--amber)}
+.tc-year{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--amber);min-width:52px;text-align:center}
+.tc-sep{color:var(--border);font-size:12px}
+.tc-scrub{flex:1;-webkit-appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer}
+.tc-scrub::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--amber);cursor:pointer;box-shadow:0 0 6px rgba(255,170,34,.4)}
+.tc-jump{background:var(--card);border:1px solid var(--border);border-radius:3px;color:var(--amber);font-family:var(--mono);font-size:10px;padding:3px 6px;width:60px;outline:none;text-align:center}
+.tc-jump:focus{border-color:var(--amber)}
+.speed-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">&#x2B21; EARTH GOD SIMULATOR</div>
+  <div class="hstats">
+    <div class="hs"><div class="hs-v" id="h-pop">8.10B</div><div class="hs-l">POPULATION</div></div>
+    <div class="hs"><div class="hs-v" id="h-gdp">$108T</div><div class="hs-l">WORLD GDP</div></div>
+    <div class="hs"><div class="hs-v" id="h-tmp">+1.2°C</div><div class="hs-l">TEMP ANOM</div></div>
+    <div class="hs"><div class="hs-v" id="h-yr">2026</div><div class="hs-l">YEAR</div></div>
+    <div class="hs"><div class="hs-v" id="h-ev">0</div><div class="hs-l">EVENTS</div></div>
+  </div>
+</header>
+<main>
+  <div class="lp">
+    <div class="sec">DISASTERS</div>
+    <div class="cc">
+      <div class="ct"><span class="dot h"></span>SEISMIC / IMPACT</div>
+      <div class="sr"><div class="sl">MAGNITUDE</div><input type="range" class="h" min="0" max="10" value="0" id="qs" oninput="sv('qs','qv')"><div class="sv" id="qv">0</div></div>
+      <div class="bg">
+        <button class="b h" onclick="ev('earthquake')">EARTHQUAKE</button>
+        <button class="b h" onclick="ev('volcano')">VOLCANO</button>
+        <button class="b h" onclick="ev('tsunami')">TSUNAMI</button>
+        <button class="b h" onclick="ev('asteroid')">ASTEROID</button>
+      </div>
+    </div>
+    <div class="cc">
+      <div class="ct"><span class="dot c"></span>WEATHER SYSTEM</div>
+      <div class="sr"><div class="sl">TEMP SHIFT</div><input type="range" class="h" min="-5" max="10" value="0" id="ts2" oninput="sv('ts2','tv');ug()"><div class="sv" id="tv">0</div></div>
+      <div class="sr"><div class="sl">RAINFALL</div><input type="range" class="c" min="0" max="100" value="50" id="rs" oninput="sv('rs','rv')"><div class="sv" id="rv">50</div></div>
+      <div class="bg">
+        <button class="b c" onclick="ev('hurricane')">HURRICANE</button>
+        <button class="b c" onclick="ev('drought')">DROUGHT</button>
+        <button class="b c" onclick="ev('blizzard')">BLIZZARD</button>
+        <button class="b c" onclick="ev('flood')">FLOOD</button>
+      </div>
+    </div>
+    <div class="sec">POPULATION</div>
+    <div class="cc">
+      <div class="ct"><span class="dot a"></span>HUMANITY CONTROLS</div>
+      <div class="sr"><div class="sl">GROWTH %</div><input type="range" class="a" min="-5" max="5" value="1" id="pg" oninput="sv('pg','pv');ug()"><div class="sv" id="pv">1</div></div>
+      <div class="sr"><div class="sl">FOOD INDEX</div><input type="range" class="a" min="0" max="100" value="72" id="fi" oninput="sv('fi','fv')"><div class="sv" id="fv">72</div></div>
+      <div class="bg">
+        <button class="b h" onclick="ev('plague')">PLAGUE</button>
+        <button class="b h" onclick="ev('famine')">FAMINE</button>
+        <button class="b h" onclick="ev('war')">WORLD WAR</button>
+        <button class="b" onclick="ev('cure')">CURE ALL</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="globe-wrap" id="gw">
+    <canvas id="gc"></canvas>
+    <div class="hud">
+      <div class="hud-tl" id="htl">ORBIT ALT: 450km<br>LAT: 23.4°N<br>STATUS: NOMINAL</div>
+      <div class="hud-tr" id="htr">ENTITIES: 8.1B<br>CO2: 421ppm<br>EVENTS: <span id="hev">0</span></div>
+      <div class="hud-bl">MODE: OMNIPOTENT<br>SIM SPEED: 1x<br>PHYSICS: REAL</div>
+      <div class="hud-br" id="hbr">SEA LVL: +0.3m<br>ICE COVER: 89%<br>O3: STABLE</div>
+    </div>
+    <div id="alerts"></div>
+  </div>
+
+  <div class="rp">
+    <div class="sec">GLOBAL METRICS</div>
+    <div class="sb">
+      <div class="si"><div class="sv2 gn" id="st-pop">8.10B</div><div class="sl2">POPULATION</div></div>
+      <div class="si"><div class="sv2 ac" id="st-gdp">$108T</div><div class="sl2">GDP</div></div>
+      <div class="si"><div class="sv2 hc" id="st-tmp">+1.2°C</div><div class="sl2">TEMP ANOM</div></div>
+      <div class="si"><div class="sv2 cc2" id="st-co2">421ppm</div><div class="sl2">CO2</div></div>
+      <div class="si"><div class="sv2 pc" id="st-tch">7.2</div><div class="sl2">TECH LVL</div></div>
+      <div class="si"><div class="sv2 ac" id="st-hdi">0.73</div><div class="sl2">HDI</div></div>
+    </div>
+    <canvas class="spark" id="spk-pop" height="24"></canvas>
+    <div class="sec">TECHNOLOGY</div>
+    <div class="cc">
+      <div class="ct"><span class="dot p"></span>TECH TREE</div>
+      <div class="sr"><div class="sl">AI LEVEL</div><input type="range" class="p" min="0" max="10" value="4" id="ai" oninput="sv('ai','av');ug()"><div class="sv" id="av">4</div></div>
+      <div class="sr"><div class="sl">ENERGY MIX</div><input type="range" class="p" min="0" max="100" value="55" id="en" oninput="sv('en','ev2')"><div class="sv" id="ev2">55</div></div>
+      <div class="bg">
+        <button class="b p" onclick="ev('aisingularity')">AGI SURGE</button>
+        <button class="b p" onclick="ev('fusion')">FUSION PWR</button>
+        <button class="b p" onclick="ev('nanotech')">NANOTECH</button>
+        <button class="b h" onclick="ev('darkcollapse')">DARK AGE</button>
+      </div>
+    </div>
+    <div class="sec">MARKETS</div>
+    <div class="cc">
+      <div class="ct"><span class="dot a"></span>ECONOMY</div>
+      <div class="sr"><div class="sl">GDP GROWTH</div><input type="range" class="a" min="-10" max="10" value="3" id="gg" oninput="sv('gg','gv');ug()"><div class="sv" id="gv">3</div></div>
+      <div class="sr"><div class="sl">INFLATION</div><input type="range" class="h" min="0" max="100" value="4" id="inf" oninput="sv('inf','iv')"><div class="sv" id="iv">4</div></div>
+      <div class="bg">
+        <button class="b a" onclick="ev('boom')">BOOM</button>
+        <button class="b h" onclick="ev('crash')">CRASH</button>
+        <button class="b" onclick="ev('utopia')">UTOPIA</button>
+        <button class="b h" onclick="ev('collapse')">COLLAPSE</button>
+      </div>
+    </div>
+    <canvas class="spark" id="spk-gdp" height="24"></canvas>
+  </div>
+</main>
+<!-- TIME CONTROL BAR -->
+<div class="time-bar">
+  <button class="tc-btn" id="btn-rew" onclick="rewind()" title="Rewind 10 years">&#9664;&#9664;</button>
+  <button class="tc-btn" id="btn-prev" onclick="stepYear(-1)" title="Back 1 year">&#9664;</button>
+  <button class="tc-btn active" id="btn-play" onclick="togglePause()" title="Play/Pause">&#9646;&#9646;</button>
+  <button class="tc-btn" id="btn-next" onclick="stepYear(1)" title="Forward 1 year">&#9654;</button>
+  <button class="tc-btn" id="btn-fwd" onclick="fastForward()" title="Fast forward 10 years">&#9654;&#9654;</button>
+  <div class="tc-sep">|</div>
+  <div class="tc-year" id="tc-year-disp">2026</div>
+  <input class="tc-scrub" type="range" id="year-scrub" min="1900" max="2500" value="2026" oninput="scrubYear(this.value)" title="Drag to jump to year">
+  <div class="tc-sep">|</div>
+  <span class="speed-lbl">SPEED</span>
+  <button class="tc-btn" id="sp1" onclick="setSpeed(1)">1x</button>
+  <button class="tc-btn" id="sp5" onclick="setSpeed(5)">5x</button>
+  <button class="tc-btn active" id="sp10" onclick="setSpeed(10)">10x</button>
+  <button class="tc-btn" id="sp50" onclick="setSpeed(50)">50x</button>
+  <div class="tc-sep">|</div>
+  <span class="speed-lbl">JUMP</span>
+  <input class="tc-jump" type="number" id="yr-jump" placeholder="2100" onkeydown="if(event.key==='Enter')jumpToYear()" title="Type year and press Enter">
+  <button class="tc-btn" onclick="jumpToYear()" title="Jump to year">GO</button>
+</div>
+<footer>
+  <div class="log" id="log"></div>
+  <div class="ai-box">
+    <div class="ai-row">
+      <input type="text" id="aq" placeholder="Ask the Earth Oracle...">
+      <button class="ask-btn" onclick="askOracle()">ASK</button>
+    </div>
+    <div class="ai-out" id="ao">Oracle ready. Ask anything about your world...</div>
+  </div>
+</footer>
+</div>
+
+<script>
+// STATE
+const S={
+  year:2026,pop:8.1,gdp:108,temp:1.2,co2:421,tech:7.2,hdi:0.73,
+  popGrowth:1,gdpGrowth:3,aiLevel:4,events:0,
+  popHist:[8.1],gdpHist:[108],rot:0,autoRot:true
+};
+
+// CANVAS
+const canvas=document.getElementById('gc');
+const ctx=canvas.getContext('2d');
+const wrap=document.getElementById('gw');
+let W,H,R;
+
+function resize(){
+  const rect=wrap.getBoundingClientRect();
+  W=rect.width; H=rect.height;
+  const minD=Math.min(W,H);
+  R=minD*0.44;
+  canvas.width=W; canvas.height=H;
+  window._starsDrawn=false;
+}
+resize();
+window.addEventListener('resize',resize);
+
+// CONTINENTS (lon, lat)
+const LAND=[
+  {col:'#2d6a3a',pts:[[-168,71],[-141,70],[-130,60],[-125,50],[-124,37],[-117,32],[-97,26],[-90,16],[-83,10],[-77,8],[-76,8],[-77,11],[-83,10],[-90,16],[-97,26],[-105,21],[-109,23],[-114,29],[-118,34],[-122,37],[-125,49],[-130,55],[-136,59],[-139,60],[-141,60],[-137,58],[-136,56],[-140,60],[-150,60],[-153,57],[-160,56],[-165,62],[-166,68],[-168,71]]},
+  {col:'#c8ddc8',pts:[[-73,76],[-68,72],[-53,67],[-44,60],[-42,65],[-25,68],[-18,76],[-22,83],[-38,83],[-52,83],[-60,82],[-73,76]]},
+  {col:'#1e7a2e',pts:[[-80,12],[-77,8],[-76,2],[-75,-5],[-70,-14],[-65,-20],[-60,-33],[-63,-42],[-65,-55],[-66,-55],[-68,-46],[-65,-38],[-70,-30],[-73,-20],[-77,-10],[-80,-2],[-80,5],[-80,12]]},
+  {col:'#3a7d44',pts:[[-9,39],[-9,44],[-2,44],[3,43],[10,44],[15,44],[20,41],[28,41],[30,46],[27,52],[20,55],[15,58],[5,58],[-4,54],[-8,52],[-10,44],[-8,38],[-9,36],[-5,36],[0,40],[5,43],[3,44],[-2,44],[-5,38],[-9,39]]},
+  {col:'#3a7d44',pts:[[5,57],[8,58],[10,58],[14,56],[20,56],[28,60],[28,70],[25,71],[18,70],[15,70],[10,63],[8,58],[5,57]]},
+  {col:'#5a7a28',pts:[[-18,15],[-16,20],[-17,21],[-16,24],[-13,27],[-5,35],[0,37],[10,37],[12,34],[15,28],[22,22],[36,22],[42,12],[44,8],[43,4],[40,-2],[38,-8],[36,-18],[33,-27],[28,-34],[20,-36],[18,-35],[16,-30],[14,-24],[10,-18],[5,-10],[0,-5],[-2,2],[-3,5],[-5,8],[-8,5],[-10,8],[-12,12],[-14,12],[-16,12],[-18,15]]},
+  {col:'#5a7a28',pts:[[44,-12],[50,-15],[50,-25],[44,-25],[44,-12]]},
+  {col:'#2e6e38',pts:[[26,42],[30,42],[36,37],[42,37],[44,43],[48,42],[55,38],[60,37],[65,42],[70,43],[75,40],[80,30],[85,28],[90,28],[95,22],[100,20],[104,10],[108,15],[115,22],[120,25],[122,32],[124,38],[130,42],[133,47],[135,48],[140,46],[142,52],[140,60],[138,68],[128,72],[100,72],[80,72],[60,72],[44,68],[38,60],[33,58],[30,55],[26,52],[24,47],[26,42]]},
+  {col:'#2e6e38',pts:[[62,24],[68,22],[72,20],[76,8],[80,8],[84,14],[88,22],[86,28],[80,32],[74,34],[70,30],[65,28],[62,24]]},
+  {col:'#2e6e38',pts:[[130,32],[132,34],[135,35],[137,36],[140,38],[142,40],[144,44],[142,45],[140,43],[136,38],[133,36],[130,34],[130,32]]},
+  {col:'#7a6030',pts:[[114,-22],[118,-20],[122,-18],[130,-12],[135,-12],[138,-14],[140,-18],[143,-23],[148,-20],[152,-26],[154,-28],[150,-36],[145,-38],[138,-36],[130,-32],[122,-34],[114,-30],[114,-22]]},
+  {col:'#3a7d44',pts:[[166,-46],[170,-44],[172,-42],[170,-40],[168,-41],[166,-44],[166,-46]]},
+  {col:'#3a7d44',pts:[[-5,50],[-3,50],[2,52],[0,53],[-4,54],[-5,52],[-5,50]]},
+  {col:'#3a7d44',pts:[[-10,52],[-8,52],[-6,54],[-8,55],[-10,54],[-10,52]]},
+  {col:'#ddeeff',pts:[[-180,-72],[-90,-68],[0,-68],[90,-68],[180,-68],[180,-90],[-180,-90],[-180,-72]]},
+  {col:'#3a7d44',pts:[[-25,63],[-18,63],[-13,65],[-14,66],[-22,65],[-25,63]]},
+  {col:'#2e6e38',pts:[[98,6],[100,2],[104,1],[108,2],[104,10],[100,14],[98,10],[98,6]]},
+  {col:'#2e6e38',pts:[[120,8],[122,12],[124,14],[122,18],[120,16],[118,14],[120,8]]},
+  {col:'#2e6e38',pts:[[95,4],[100,3],[104,-1],[106,-4],[108,-4],[106,-2],[100,2],[96,4],[95,4]]},
+  {col:'#2e6e38',pts:[[105,-8],[108,-7],[112,-8],[114,-8],[112,-9],[108,-9],[105,-8]]},
+  {col:'#2e6e38',pts:[[108,2],[110,1],[114,2],[116,4],[117,6],[114,7],[110,5],[108,2]]},
+];
+
+const CITIES=[
+  {lon:-74,lat:40.7,n:'NYC'},{lon:-0.1,lat:51.5,n:'LON'},{lon:139.7,lat:35.7,n:'TKY'},
+  {lon:116.4,lat:39.9,n:'BJG'},{lon:72.8,lat:19,n:'MUM'},{lon:2.35,lat:48.9,n:'PAR'},
+  {lon:-43.2,lat:-22.9,n:'RIO'},{lon:151.2,lat:-33.9,n:'SYD'},{lon:37.6,lat:55.8,n:'MSC'},
+  {lon:28.9,lat:41,n:'IST'},{lon:103.8,lat:1.3,n:'SNG'},{lon:55.3,lat:25.2,n:'DXB'},
+  {lon:-99.1,lat:19.4,n:'MXC'},{lon:-58.4,lat:-34.6,n:'BAS'},{lon:18.1,lat:-33.9,n:'CPT'},
+];
+
+// CLOUDS
+const CLOUDS=[];
+for(let i=0;i<18;i++){
+  CLOUDS.push({
+    lon:Math.random()*360-180,
+    lat:(Math.random()-0.5)*120,
+    size:8+Math.random()*18,
+    speed:0.05+Math.random()*0.08,
+    opacity:0.3+Math.random()*0.35
+  });
+}
+
+function proj(lon,lat,rot){
+  const phi=(lat*Math.PI)/180;
+  const lam=((lon+rot)*Math.PI)/180;
+  const x=Math.cos(phi)*Math.cos(lam);
+  const y=Math.sin(phi);
+  const z=Math.cos(phi)*Math.sin(lam);
+  return{x,y,z};
+}
+
+function drawGlobe(){
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2;
+
+  if(!window._starsDrawn){
+    window._stars=[];
+    for(let i=0;i<200;i++) window._stars.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*1.2,a:Math.random()*.5+.1});
+    window._starsDrawn=true;
+  }
+
+  window._stars.forEach(s=>{
+    ctx.beginPath();ctx.arc(s.x,s.y,s.s,0,Math.PI*2);
+    ctx.fillStyle='rgba(200,220,255,'+s.a+')';ctx.fill();
+  });
+
+  // Ocean
+  const og=ctx.createRadialGradient(cx-R*.2,cy-R*.25,R*.1,cx,cy,R);
+  og.addColorStop(0,'#1a4880');
+  og.addColorStop(.3,'#0e3060');
+  og.addColorStop(.7,'#082040');
+  og.addColorStop(1,'#041020');
+  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);
+  ctx.fillStyle=og;ctx.fill();
+
+  // Grid
+  ctx.lineWidth=.4;
+  for(let lat=-60;lat<=60;lat+=30){
+    ctx.beginPath();let f=true;
+    for(let lon=-180;lon<=180;lon+=2){
+      const p=proj(lon,lat,S.rot);
+      if(p.z>0){const sx=cx+p.x*R,sy=cy-p.y*R;f?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);f=false;}
+      else f=true;
+    }
+    ctx.strokeStyle='rgba(100,160,255,.06)';ctx.stroke();
+  }
+  for(let lon=-150;lon<=180;lon+=30){
+    ctx.beginPath();let f=true;
+    for(let lat=-80;lat<=80;lat+=2){
+      const p=proj(lon,lat,S.rot);
+      if(p.z>0){const sx=cx+p.x*R,sy=cy-p.y*R;f?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);f=false;}
+      else f=true;
+    }
+    ctx.strokeStyle='rgba(100,160,255,.06)';ctx.stroke();
+  }
+
+  // Land
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();
+  LAND.forEach(land=>{
+    ctx.beginPath();
+    let first=true;
+    land.pts.forEach(([lon,lat])=>{
+      const p=proj(lon,lat,S.rot);
+      const sx=cx+p.x*R,sy=cy-p.y*R;
+      if(first){ctx.moveTo(sx,sy);first=false;}
+      else ctx.lineTo(sx,sy);
+    });
+    ctx.closePath();
+    const tempShift=S.temp-1.2;
+    if(land.col==='#ddeeff'||land.col==='#c8ddc8'){
+      const iceFade=Math.max(0,1-tempShift*0.15);
+      ctx.fillStyle=land.col;
+      ctx.globalAlpha=iceFade;
+    } else if(land.col==='#7a6030'){
+      ctx.fillStyle=tempShift>2?'#8a6818':land.col;
+      ctx.globalAlpha=1;
+    } else {
+      const droughtLevel=100-parseInt(document.getElementById('rs').value||50);
+      ctx.fillStyle=droughtLevel>60?'#6a6028':land.col;
+      ctx.globalAlpha=1;
+    }
+    ctx.fill();
+    ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=.6;ctx.stroke();
+  });
+
+  // Clouds
+  CLOUDS.forEach(cl=>{
+    cl.lon=(cl.lon+cl.speed)%360;
+    if(cl.lon>180) cl.lon-=360;
+    const p=proj(cl.lon,cl.lat,S.rot);
+    if(p.z>0.1){
+      const sx=cx+p.x*R,sy=cy-p.y*R;
+      const rad=cl.size*p.z*R/160;
+      const cg=ctx.createRadialGradient(sx,sy,0,sx,sy,rad);
+      cg.addColorStop(0,'rgba(240,248,255,'+(cl.opacity*p.z)+')');
+      cg.addColorStop(.5,'rgba(225,240,255,'+(cl.opacity*p.z*.5)+')');
+      cg.addColorStop(1,'rgba(200,230,255,0)');
+      ctx.beginPath();ctx.arc(sx,sy,rad,0,Math.PI*2);
+      ctx.fillStyle=cg;ctx.fill();
+    }
+  });
+
+  // Cities
+  CITIES.forEach(c=>{
+    const p=proj(c.lon,c.lat,S.rot);
+    if(p.z>0.05){
+      const sx=cx+p.x*R,sy=cy-p.y*R;
+      const bright=0.4+p.z*0.6;
+      const cg2=ctx.createRadialGradient(sx,sy,0,sx,sy,5*R/160);
+      cg2.addColorStop(0,'rgba(255,220,80,'+(bright*.4)+')');
+      cg2.addColorStop(1,'rgba(255,180,0,0)');
+      ctx.beginPath();ctx.arc(sx,sy,5*R/160,0,Math.PI*2);
+      ctx.fillStyle=cg2;ctx.fill();
+      ctx.beginPath();ctx.arc(sx,sy,1.5*R/160,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,230,100,'+bright+')';ctx.fill();
+    }
+  });
+  ctx.restore();
+
+  // Atmosphere
+  for(let i=4;i>=0;i--){
+    const atm=ctx.createRadialGradient(cx,cy,R+i*0.5,cx,cy,R+(i+1)*R*.025);
+    atm.addColorStop(0,'rgba(80,160,255,'+(0.04-i*0.005)+')');
+    atm.addColorStop(1,'rgba(80,160,255,0)');
+    ctx.beginPath();ctx.arc(cx,cy,R+(i+1)*R*.025,0,Math.PI*2);
+    ctx.fillStyle=atm;ctx.fill();
+  }
+
+  // Terminator
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();
+  const tg=ctx.createLinearGradient(cx+R*.1,cy,cx+R*.85,cy);
+  tg.addColorStop(0,'rgba(0,0,0,0)');
+  tg.addColorStop(.7,'rgba(0,3,12,.55)');
+  tg.addColorStop(1,'rgba(0,3,12,.82)');
+  ctx.fillStyle=tg;ctx.fillRect(cx-R,cy-R,R*2,R*2);
+  ctx.restore();
+
+  // Specular
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();
+  const hl=ctx.createRadialGradient(cx-R*.35,cy-R*.38,R*.02,cx-R*.2,cy-R*.22,R*.7);
+  hl.addColorStop(0,'rgba(255,255,255,.1)');
+  hl.addColorStop(.5,'rgba(255,255,255,.02)');
+  hl.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=hl;ctx.fillRect(cx-R,cy-R,R*2,R*2);
+  ctx.restore();
+
+  // Rim
+  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);
+  ctx.strokeStyle='rgba(80,160,255,.15)';ctx.lineWidth=1.5;ctx.stroke();
+}
+
+// SPARKLINES
+function spark(id,data,col){
+  const c=document.getElementById(id);if(!c)return;
+  const w=c.offsetWidth||180,h=24;
+  c.width=w;c.height=h;
+  const ct=c.getContext('2d');
+  ct.clearRect(0,0,w,h);
+  if(data.length<2)return;
+  const mn=Math.min(...data),mx=Math.max(...data),rng=mx-mn||1;
+  ct.strokeStyle=col;ct.lineWidth=1.5;
+  ct.beginPath();
+  data.forEach((v,i)=>{
+    const x=(i/(data.length-1))*w;
+    const y=h-((v-mn)/rng)*(h-4)-2;
+    i?ct.lineTo(x,y):ct.moveTo(x,y);
+  });
+  ct.stroke();
+  ct.lineTo(w,h);ct.lineTo(0,h);ct.closePath();
+  ct.globalAlpha=0.13;ct.fillStyle=col;ct.fill();ct.globalAlpha=1;
+}
+
+function fmtPop(n){return n.toFixed(2)+'B';}
+
+function updateUI(){
+  const sign=S.temp>=0?'+':'';
+  document.getElementById('h-pop').textContent=fmtPop(S.pop);
+  document.getElementById('h-gdp').textContent='$'+Math.round(S.gdp)+'T';
+  document.getElementById('h-tmp').textContent=sign+S.temp.toFixed(1)+'C';
+  document.getElementById('h-yr').textContent=S.year;
+  document.getElementById('h-ev').textContent=S.events;
+  document.getElementById('hev').textContent=S.events;
+  document.getElementById('st-pop').textContent=fmtPop(S.pop);
+  document.getElementById('st-gdp').textContent='$'+Math.round(S.gdp)+'T';
+  document.getElementById('st-tmp').textContent=sign+S.temp.toFixed(1)+'C';
+  document.getElementById('st-co2').textContent=Math.round(S.co2)+'ppm';
+  document.getElementById('st-tch').textContent=S.tech.toFixed(1);
+  document.getElementById('st-hdi').textContent=S.hdi.toFixed(2);
+  const ice=Math.max(10,100-(S.temp-1)*8);
+  const sea=((S.temp-1)*0.15).toFixed(2);
+  document.getElementById('hbr').innerHTML='SEA LVL: +'+sea+'m<br>ICE: '+ice.toFixed(0)+'%<br>CO2: '+Math.round(S.co2)+'ppm';
+  spark('spk-pop',S.popHist,'#00ff88');
+  spark('spk-gdp',S.gdpHist,'#ffaa22');
+}
+
+function sv(id,vid){document.getElementById(vid).textContent=document.getElementById(id).value;}
+function ug(){
+  S.temp=1.2+parseFloat(document.getElementById('ts2').value||0);
+  S.popGrowth=parseFloat(document.getElementById('pg').value||1);
+  S.aiLevel=parseFloat(document.getElementById('ai').value||4);
+  S.gdpGrowth=parseFloat(document.getElementById('gg').value||3);
+  S.tech=4+S.aiLevel*0.4;
+}
+
+// LOG
+const logEl=document.getElementById('log');
+function log(msg,lvl){
+  const t=new Date().toTimeString().slice(0,8);
+  const d=document.createElement('div');
+  d.className='le';
+  d.innerHTML='<span class="ts">['+t+']</span><span class="ev '+(lvl||'')+'">'+msg+'</span>';
+  logEl.insertBefore(d,logEl.firstChild);
+  if(logEl.children.length>50)logEl.removeChild(logEl.lastChild);
+}
+
+// ALERTS
+function alert2(msg){
+  const c=document.getElementById('alerts');
+  const d=document.createElement('div');
+  d.className='alert';d.textContent='! '+msg+' !';
+  c.appendChild(d);
+  setTimeout(()=>d.remove(),3500);
+}
+
+// EVENTS
+const EVENTS={
+  earthquake:()=>{S.pop=Math.max(.001,S.pop-.002);S.gdp=Math.max(.1,S.gdp-.5);alert2('MAGNITUDE 9.1 EARTHQUAKE');log('Seismic: 9.1M megathrust -- 2M est. casualties','cr');},
+  volcano:()=>{S.temp+=0.4;S.co2+=20;alert2('SUPERVOLCANO ERUPTION');log('Volcanic winter onset -- ash cloud covers hemisphere','cr');},
+  tsunami:()=>{S.pop=Math.max(.001,S.pop-.003);alert2('MEGA-TSUNAMI COASTAL IMPACT');log('35m waves -- 180 coastal cities inundated','cr');},
+  asteroid:()=>{S.pop=Math.max(.001,S.pop-.8);S.gdp=Math.max(.1,S.gdp*.2);alert2('ASTEROID IMPACT -- K-Pg CLASS EVENT');log('KT-class impactor -- mass extinction initiating','cr');},
+  hurricane:()=>{S.gdp=Math.max(.1,S.gdp-.3);alert2('CATEGORY 6 HURRICANE LANDFALL');log('Wind 380km/h -- coastal megacity destruction','w');},
+  drought:()=>{S.pop=Math.max(.001,S.pop-.05);alert2('GLOBAL MEGADROUGHT');log('30yr drought -- crop failure across 3 continents','w');},
+  blizzard:()=>{S.temp-=1.8;alert2('SOLAR MINIMUM + VOLCANIC WINTER');log('Global temperature -3C -- ice age conditions','w');},
+  flood:()=>{S.pop=Math.max(.001,S.pop-.02);alert2('MILLENNIAL FLOOD EVENT');log('40% continental shelf submerged -- 900M displaced','w');},
+  plague:()=>{S.pop=Math.max(.001,S.pop*.65);S.gdp=Math.max(.1,S.gdp*.55);alert2('PANDEMIC -- 35% GLOBAL MORTALITY');log('Novel airborne pathogen: R0=12, CFR 35%','cr');},
+  famine:()=>{S.pop=Math.max(.001,S.pop-.35);alert2('GLOBAL FAMINE -- 350M DEAD');log('Crop failure + supply chain collapse -- mass starvation','cr');},
+  war:()=>{S.pop=Math.max(.001,S.pop-.25);S.gdp=Math.max(.1,S.gdp*.75);alert2('WORLD WAR III NUCLEAR EXCHANGE');log('240 warheads detonated -- 250M week-1 casualties','cr');},
+  cure:()=>{S.hdi=Math.min(1,S.hdi+.12);S.pop+=.15;log('All pathogens cured -- global lifespan +45 years');alert2('MEDICAL SINGULARITY');},
+  aisingularity:()=>{S.tech=Math.min(20,S.tech+3.5);S.gdp*=1.6;log('AGI achieved -- recursive self-improvement loop begins');alert2('AGI SINGULARITY EVENT');},
+  fusion:()=>{S.co2-=60;S.gdp*=1.25;log('Net fusion power -- unlimited clean energy online');log('Carbon era ends. Industrial rev. x10');},
+  nanotech:()=>{S.hdi=Math.min(1,S.hdi+.18);S.tech+=1;log('Molecular assemblers: material scarcity solved');},
+  darkcollapse:()=>{S.tech=Math.max(1,S.tech-5);S.gdp=Math.max(.1,S.gdp*.3);S.pop=Math.max(.001,S.pop-.4);alert2('TECHNOLOGICAL DARK AGE');log('EMP cascade -- global digital infrastructure gone','cr');},
+  boom:()=>{S.gdp*=1.35;log('Global boom -- GDP growth 14% -- markets euphoric');},
+  crash:()=>{S.gdp=Math.max(.1,S.gdp*.55);alert2('GLOBAL FINANCIAL COLLAPSE');log('Contagion wipes 45% global wealth -- depression','cr');},
+  utopia:()=>{S.hdi=0.97;S.gdp*=2.2;S.pop+=.4;log('Post-scarcity singularity -- universal prosperity');alert2('UTOPIA ACHIEVED');},
+  collapse:()=>{S.gdp=Math.max(.1,S.gdp*.15);S.pop=Math.max(.001,S.pop*.45);S.tech=Math.max(1,S.tech-6);alert2('CIVILIZATIONAL COLLAPSE');log('Systemic cascade failure -- return to pre-industrial','cr');},
+};
+
+function ev(name){
+  if(EVENTS[name]){EVENTS[name]();S.events++;}
+  S.pop=Math.max(.001,S.pop);S.gdp=Math.max(.1,S.gdp);
+  updateUI();
+}
+
+// DRAG
+let drag=false,lastX=0;
+canvas.addEventListener('mousedown',e=>{drag=true;lastX=e.clientX;S.autoRot=false;});
+window.addEventListener('mouseup',()=>drag=false);
+window.addEventListener('mousemove',e=>{if(drag){S.rot+=(e.clientX-lastX)*.35;lastX=e.clientX;}});
+canvas.addEventListener('touchstart',e=>{drag=true;lastX=e.touches[0].clientX;S.autoRot=false;},{passive:true});
+window.addEventListener('touchend',()=>drag=false);
+window.addEventListener('touchmove',e=>{if(drag){S.rot+=(e.touches[0].clientX-lastX)*.35;lastX=e.touches[0].clientX;}},{passive:true});
+
+// ORACLE - uses Anthropic API
+async function askOracle(){
+  const q=document.getElementById('aq').value.trim();
+  if(!q)return;
+  const out=document.getElementById('ao');
+  out.innerHTML='<span class="bl">|</span> Consulting Oracle...';
+  document.getElementById('aq').value='';
+
+  const sys='You are the Earth Oracle inside a God Simulator game. Current Earth state -- Year: '+S.year+', Population: '+S.pop.toFixed(2)+'B, World GDP: $'+S.gdp.toFixed(0)+'T, Temperature anomaly: +'+S.temp.toFixed(1)+'C, CO2: '+Math.round(S.co2)+'ppm, Tech level: '+S.tech.toFixed(1)+'/10, HDI: '+S.hdi.toFixed(2)+', Active events: '+S.events+'. You have omniscient knowledge. Answer in exactly 2-3 sentences as a dramatic, precise oracle. Include specific numbers and predictions. Reference the current Earth state.';
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:250,
+        system:sys,
+        messages:[{role:'user',content:q}]
+      })
+    });
+    if(!res.ok){
+      const err=await res.text();
+      out.textContent='Oracle error ('+res.status+'): '+err.slice(0,120);
+      log('Oracle HTTP error: '+res.status,'w');
+      return;
+    }
+    const d=await res.json();
+    if(d.content&&d.content[0]&&d.content[0].text){
+      out.textContent=d.content[0].text;
+      log('Oracle: '+q.slice(0,40)+'...');
+    } else if(d.error){
+      out.textContent='Oracle: '+d.error.message;
+      log('Oracle API error: '+d.error.type,'w');
+    } else {
+      out.textContent='Oracle returned unexpected data: '+JSON.stringify(d).slice(0,100);
+    }
+  } catch(e){
+    out.textContent='Network error: '+e.message+'. (Open in a local server or Claude.ai for Oracle access.)';
+    log('Oracle network error: '+e.message,'w');
+  }
+}
+
+document.getElementById('aq').addEventListener('keydown',e=>{if(e.key==='Enter')askOracle();});
+
+// TIME CONTROL SYSTEM
+let tick=0;
+let simPaused=false;
+let simSpeed=10; // ticks per year (lower = faster)
+let ticksPerYear=90; // base: 90 ticks = 1 year at 1x
+
+function setSpeed(s){
+  simSpeed=s;
+  // 1x=90ticks, 5x=18ticks, 10x=9ticks, 50x=2ticks
+  ticksPerYear=Math.max(1,Math.round(90/s));
+  ['sp1','sp5','sp10','sp50'].forEach(id=>{
+    document.getElementById(id).classList.remove('active');
+  });
+  document.getElementById('sp'+s).classList.add('active');
+  log('Sim speed: '+s+'x -- 1 year every ~'+(ticksPerYear/60).toFixed(2)+'s');
+}
+
+function togglePause(){
+  simPaused=!simPaused;
+  const btn=document.getElementById('btn-play');
+  if(simPaused){
+    btn.innerHTML='&#9654;';
+    btn.classList.remove('active');
+    btn.classList.add('paused');
+    log('Simulation PAUSED at year '+S.year);
+  } else {
+    btn.innerHTML='&#9646;&#9646;';
+    btn.classList.add('active');
+    btn.classList.remove('paused');
+    log('Simulation RESUMED');
+  }
+}
+
+function stepYear(delta){
+  // Manually step 1 year forward or backward
+  S.year+=delta;
+  if(delta>0){
+    S.pop=Math.max(.001,S.pop*(1+S.popGrowth/100));
+    S.gdp=Math.max(.1,S.gdp*(1+S.gdpGrowth/100));
+    S.co2+=0.4+(100-parseInt(document.getElementById('en').value||55))*.008;
+    S.temp=1.2+(S.co2-421)*.007+parseFloat(document.getElementById('ts2').value||0);
+    S.popHist.push(parseFloat(S.pop.toFixed(3)));
+    S.gdpHist.push(parseFloat(S.gdp.toFixed(1)));
+    if(S.popHist.length>40)S.popHist.shift();
+    if(S.gdpHist.length>40)S.gdpHist.shift();
+  } else {
+    // Rewind: rough approximate reverse
+    S.pop=Math.max(.001,S.pop/(1+S.popGrowth/100));
+    S.gdp=Math.max(.1,S.gdp/(1+S.gdpGrowth/100));
+    S.co2=Math.max(280,S.co2-0.4);
+    S.temp=1.2+(S.co2-421)*.007+parseFloat(document.getElementById('ts2').value||0);
+    if(S.popHist.length>1)S.popHist.pop();
+    if(S.gdpHist.length>1)S.gdpHist.pop();
+  }
+  document.getElementById('year-scrub').value=S.year;
+  updateUI();
+  log((delta>0?'Stepped forward':'Stepped back')+' to year '+S.year);
+}
+
+function rewind(){
+  for(let i=0;i<10;i++) stepYear(-1);
+}
+
+function fastForward(){
+  for(let i=0;i<10;i++) stepYear(1);
+}
+
+function scrubYear(val){
+  const targetYear=parseInt(val);
+  const delta=targetYear-S.year;
+  document.getElementById('tc-year-disp').textContent=targetYear;
+  document.getElementById('h-yr').textContent=targetYear;
+  if(delta===0)return;
+  // Jump simulate: compound the changes
+  const steps=Math.abs(delta);
+  const dir=delta>0?1:-1;
+  for(let i=0;i<steps;i++){
+    S.year+=dir;
+    if(dir>0){
+      S.pop=Math.max(.001,S.pop*(1+S.popGrowth/100));
+      S.gdp=Math.max(.1,S.gdp*(1+S.gdpGrowth/100));
+      S.co2+=0.4+(100-parseInt(document.getElementById('en').value||55))*.008;
+    } else {
+      S.pop=Math.max(.001,S.pop/(1+S.popGrowth/100));
+      S.gdp=Math.max(.1,S.gdp/(1+S.gdpGrowth/100));
+      S.co2=Math.max(280,S.co2-0.4);
+    }
+  }
+  S.temp=1.2+(S.co2-421)*.007+parseFloat(document.getElementById('ts2').value||0);
+  S.popHist=[S.pop];S.gdpHist=[S.gdp];
+  updateUI();
+}
+
+function jumpToYear(){
+  const val=parseInt(document.getElementById('yr-jump').value);
+  if(!val||val<1||val>9999)return;
+  document.getElementById('year-scrub').value=Math.min(2500,Math.max(1900,val));
+  scrubYear(val);
+  document.getElementById('yr-jump').value='';
+  log('Jumped to year '+val);
+}
+
+// Keep scrubber in sync with year display
+function syncScrubber(){
+  const scrub=document.getElementById('year-scrub');
+  const yr=Math.min(2500,Math.max(1900,S.year));
+  scrub.value=yr;
+  document.getElementById('tc-year-disp').textContent=S.year;
+}
+
+// SIMULATION LOOP
+function loop(){
+  tick++;
+  if(S.autoRot) S.rot+=0.12;
+  if(!simPaused && tick%ticksPerYear===0){
+    S.year++;
+    S.pop=Math.max(.001,S.pop*(1+S.popGrowth/100));
+    S.gdp=Math.max(.1,S.gdp*(1+S.gdpGrowth/100));
+    S.co2+=0.4+(100-parseInt(document.getElementById('en').value||55))*.008;
+    S.temp=1.2+(S.co2-421)*.007+parseFloat(document.getElementById('ts2').value||0);
+    S.popHist.push(parseFloat(S.pop.toFixed(3)));
+    S.gdpHist.push(parseFloat(S.gdp.toFixed(1)));
+    if(S.popHist.length>40)S.popHist.shift();
+    if(S.gdpHist.length>40)S.gdpHist.shift();
+    syncScrubber();
+    updateUI();
+    if(Math.random()<.04){
+      const min=['Trade winds shifting','Solar flare: comms disruption','Swarm EQ: mid-Atlantic ridge','Market vol. spike: Asia','Algal bloom: Pacific','Locust migration: East Africa'];
+      log(min[Math.floor(Math.random()*min.length)],'w');
+    }
+  }
+  drawGlobe();
+  requestAnimationFrame(loop);
+}
+
+setSpeed(10);
+
+log('Earth God Simulator v5.0 -- ONLINE');
+log('Globe: photorealistic rendering active');
+log('Oracle: AI-powered -- ready');
+log('7 continents, 15 cities, 18 cloud systems loaded');
+updateUI();
+loop();
+</script>
+</body>
+</html>
